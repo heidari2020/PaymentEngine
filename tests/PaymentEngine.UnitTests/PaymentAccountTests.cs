@@ -35,7 +35,12 @@ public class PaymentAccountTests
         account.Debit(40m, "Rent payment");
         // Assert
         account.Balance.Should().Be(60m);
-        account.DomainEvents.Should().ContainSingle().Which.Should().BeOfType<AccountDebitedEvent>().Which.Should().BeEquivalentTo(new { AccountId = accountId, Amount = 40m, Currency = "EUR", Reason = "Rent payment" });
+        var domainEvent = account.DomainEvents.Should().ContainSingle().Which;
+        var debitedEvent = Assert.IsType<AccountDebitedEvent>(domainEvent);
+        debitedEvent.AccountId.Should().Be(accountId);
+        debitedEvent.Amount.Should().Be(40m);
+        debitedEvent.Currency.Should().Be("EUR");
+        debitedEvent.Reason.Should().Be("Rent payment");
     }
     [Fact]
     public void Credit_WhenAmountIsValid_ShouldIncreaseBalance_AndRaiseAccountCreditedEvent()
@@ -45,7 +50,13 @@ public class PaymentAccountTests
         account.Credit(50m, "Refund");
         // Assert
         account.Balance.Should().Be(150m);
-        account.DomainEvents.Should().ContainSingle().Which.Should().BeOfType<AccountCreditedEvent>().Which.Should().BeEquivalentTo(new { AccountId = accountId, Amount = 50m, Currency = "EUR", Reason = "Refund" });
+        var domainEvent = account.DomainEvents.Should().ContainSingle().Which;
+        var creditedEvent = Assert.IsType<AccountCreditedEvent>(domainEvent);
+
+        creditedEvent.AccountId.Should().Be(accountId);
+        creditedEvent.Amount.Should().Be(50m);
+        creditedEvent.Currency.Should().Be("EUR");
+        creditedEvent.Reason.Should().Be("Refund");
     }
     [Fact]
     public void ClearDomainEvents_ShouldRemoveAllEvents()
