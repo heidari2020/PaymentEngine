@@ -7,7 +7,7 @@ using PaymentEngine.Core.Domain.Events;
 using PaymentEngine.Core.Domain.Exceptions;
 
 namespace PaymentEngine.Core.Domain.Entities;
-public class PaymentAccount
+public class PaymentAccount : IHasDomainEvents
 {
     public Guid Id { get; private set; }
     public string Iban { get; private set; } = string.Empty;

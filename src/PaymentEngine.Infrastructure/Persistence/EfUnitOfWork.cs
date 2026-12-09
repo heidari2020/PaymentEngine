@@ -7,6 +7,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using PaymentEngine.Core.Domain.Events;
+using PaymentEngine.Infrastructure.Persistence.Outbox;
+using System.Text.Json;
 
 namespace PaymentEngine.Infrastructure.Persistence;
 
@@ -42,8 +45,39 @@ public sealed class EfUnitOfWork : IUnitOfWork
         _currentTransaction = null;
     }
 
-    public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+    public async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
-        return _dbContext.SaveChangesAsync(cancellationToken);
+        ConvertDomainEventsToOutboxMessages();
+        return await _dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    private void ConvertDomainEventsToOutboxMessages()
+    {
+        var aggregatesWithEvents = _dbContext.ChangeTracker
+            .Entries<IHasDomainEvents>()
+            .Select(entry => entry.Entity)
+            .Where(entity => entity.DomainEvents.Count > 0)
+            .ToList();
+
+        var outboxMessages = aggregatesWithEvents
+            .SelectMany(aggregate => aggregate.DomainEvents)
+            .Select(domainEvent => new OutboxMessage
+            {
+                Id = Guid.NewGuid(),
+                Type = domainEvent.GetType().Name,
+                Content = JsonSerializer.Serialize(domainEvent, domainEvent.GetType()),
+                OccurredOnUtc = DateTime.UtcNow
+            })
+            .ToList();
+
+        foreach (var aggregate in aggregatesWithEvents)
+        {
+            aggregate.ClearDomainEvents();
+        }
+
+        if (outboxMessages.Count > 0)
+        {
+            _dbContext.OutboxMessages.AddRange(outboxMessages);
+        }
     }
 }
