@@ -4,3 +4,11 @@ services:
     container_name: payment-engine-redis
     ports:
       - "6379:6379"
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: payment-engine-sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "StrongPassword123!"
+    ports:
+      - "14333:1433"
