@@ -1,3 +1,4 @@
+using MassTransit;
 using MediatR;
 using Microsoft.EntityFrameworkCore;
 using PaymentEngine.Api.Middleware;
@@ -7,6 +8,7 @@ using PaymentEngine.Application.Payments.Queries.GetAccounts;
 using PaymentEngine.Core.Domain.Entities;
 using PaymentEngine.Core.Domain.Exceptions;
 using PaymentEngine.Infrastructure.Persistence;
+using PaymentEngine.Infrastructure.Persistence.Outbox;
 using PaymentEngine.Infrastructure.Persistence.Repositories;
 using StackExchange.Redis;
 
@@ -23,6 +25,28 @@ builder.Services.AddScoped<IUnitOfWork, EfUnitOfWork>();
 
 builder.Services.AddMediatR(cfg =>
   cfg.RegisterServicesFromAssembly(typeof(ExecutePaymentCommand).Assembly));
+
+builder.Services.AddMassTransit(cfg =>
+{
+    cfg.SetKebabCaseEndpointNameFormatter();
+
+    cfg.UsingRabbitMq((context, rabbitCfg) =>
+    {
+        var host = builder.Configuration["RabbitMq:Host"] ?? "localhost";
+        var username = builder.Configuration["RabbitMq:Username"] ?? "guest";
+        var password = builder.Configuration["RabbitMq:Password"] ?? "guest";
+
+        rabbitCfg.Host(host, "/", h =>
+        {
+            h.Username(username);
+            h.Password(password);
+        });
+
+        rabbitCfg.ConfigureEndpoints(context);
+    });
+});
+
+builder.Services.AddHostedService<OutboxBackgroundProcessor>();
 
 //DataSeed
 var app = builder.Build();
