@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using PaymentEngine.Core.Domain.Entities;
+using PaymentEngine.Infrastructure.Persistence.Outbox;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -14,7 +15,7 @@ public class PaymentDbContext : DbContext
     }
 
     public DbSet<PaymentAccount> PaymentAccounts => Set<PaymentAccount>();
-
+    public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -42,6 +43,28 @@ public class PaymentDbContext : DbContext
                 .IsRowVersion();
 
             builder.Ignore(a => a.DomainEvents);
+        });
+
+        modelBuilder.Entity<OutboxMessage>(builder =>
+        {
+            builder.ToTable("OutboxMessages");
+            builder.HasKey(o => o.Id);
+
+            builder.Property(o => o.Type)
+                .IsRequired()
+                .HasMaxLength(255);
+
+            builder.Property(o => o.Content)
+                .IsRequired();
+
+            builder.Property(o => o.OccurredOnUtc)
+                .IsRequired();
+
+            builder.Property(o => o.Error)
+                .HasMaxLength(2000);
+
+            builder.HasIndex(o => o.ProcessedOnUtc)
+                .HasFilter("[ProcessedOnUtc] IS NULL");
         });
     }
 }
