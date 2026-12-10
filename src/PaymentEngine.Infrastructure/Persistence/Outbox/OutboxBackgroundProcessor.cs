@@ -88,7 +88,7 @@ public sealed class OutboxBackgroundProcessor : BackgroundService
                 var domainEvent = JsonSerializer.Deserialize(message.Content, eventType)
                     ?? throw new InvalidOperationException($"Failed to deserialize outboxMessage '{message.Id}'.");
 
-                await publishEndpoint.Publish(domainEvent, eventType, cancellationToken);
+                await publishEndpoint.Publish(domainEvent, eventType, ctx => ctx.MessageId = message.Id, cancellationToken);
 
                 message.ProcessedOnUtc = DateTime.UtcNow;
                 message.Error = null;
