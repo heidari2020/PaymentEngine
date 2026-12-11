@@ -1,5 +1,6 @@
 ﻿using Microsoft.EntityFrameworkCore;
 using PaymentEngine.Core.Domain.Entities;
+using PaymentEngine.Infrastructure.Persistence.Inbox;
 using PaymentEngine.Infrastructure.Persistence.Outbox;
 using System;
 using System.Collections.Generic;
@@ -16,6 +17,7 @@ public class PaymentDbContext : DbContext
 
     public DbSet<PaymentAccount> PaymentAccounts => Set<PaymentAccount>();
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
+    public DbSet<InboxMessage> InboxMessages => Set<InboxMessage>();
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -65,6 +67,19 @@ public class PaymentDbContext : DbContext
 
             builder.HasIndex(o => o.ProcessedOnUtc)
                 .HasFilter("[ProcessedOnUtc] IS NULL");
+        });
+
+        modelBuilder.Entity<InboxMessage>(builder =>
+        {
+            builder.ToTable("InboxMessages");
+            builder.HasKey(i => new { i.MessageId, i.ConsumerName });
+
+            builder.Property(i => i.ConsumerName)
+                .IsRequired()
+                .HasMaxLength(255);
+
+            builder.Property(i => i.ProcessedOnUtc)
+                .IsRequired();
         });
     }
 }

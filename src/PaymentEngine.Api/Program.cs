@@ -7,6 +7,7 @@ using PaymentEngine.Application.Payments.Commands.ExecutePayment;
 using PaymentEngine.Application.Payments.Queries.GetAccounts;
 using PaymentEngine.Core.Domain.Entities;
 using PaymentEngine.Core.Domain.Exceptions;
+using PaymentEngine.Infrastructure.Messaging.Consumers;
 using PaymentEngine.Infrastructure.Persistence;
 using PaymentEngine.Infrastructure.Persistence.Outbox;
 using PaymentEngine.Infrastructure.Persistence.Repositories;
@@ -30,6 +31,9 @@ builder.Services.AddMassTransit(cfg =>
 {
     cfg.SetKebabCaseEndpointNameFormatter();
 
+    cfg.AddConsumer<AccountDebitedConsumer>();
+    cfg.AddConsumer<AccountCreditedConsumer>();
+
     cfg.UsingRabbitMq((context, rabbitCfg) =>
     {
         var host = builder.Configuration["RabbitMq:Host"] ?? "localhost";
@@ -41,6 +45,13 @@ builder.Services.AddMassTransit(cfg =>
             h.Username(username);
             h.Password(password);
         });
+
+        rabbitCfg.UseMessageRetry(r =>
+            r.Exponential(
+                retryLimit: 3,
+                minInterval: TimeSpan.FromSeconds(1),
+                maxInterval: TimeSpan.FromSeconds(10),
+                intervalDelta: TimeSpan.FromSeconds(2)));
 
         rabbitCfg.ConfigureEndpoints(context);
     });
