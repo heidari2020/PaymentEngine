@@ -56,6 +56,23 @@ namespace PaymentEngine.Infrastructure.Migrations
                     b.ToTable("PaymentAccounts", (string)null);
                 });
 
+            modelBuilder.Entity("PaymentEngine.Infrastructure.Persistence.Inbox.InboxMessage", b =>
+                {
+                    b.Property<Guid>("MessageId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ConsumerName")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<DateTime>("ProcessedOnUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("MessageId", "ConsumerName");
+
+                    b.ToTable("InboxMessages", (string)null);
+                });
+
             modelBuilder.Entity("PaymentEngine.Infrastructure.Persistence.Outbox.OutboxMessage", b =>
                 {
                     b.Property<Guid>("Id")

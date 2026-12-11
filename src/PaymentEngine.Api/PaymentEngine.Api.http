@@ -1,6 +1,42 @@
-@PaymentEngine.Api_HostAddress = http://localhost:5077
+@PaymentEngine.Api_HostAddress = http://localhost:5000
+@ReplayKey = 11111111-1111-1111-1111-111111111111
 
-GET {{PaymentEngine.Api_HostAddress}}/weatherforecast/
+### 1. Normal money transfer test 
+POST {{PaymentEngine.Api_HostAddress }}/api/payments
+Content-Type: application/json
+Idempotency-Key: {{$guid}}
+
+{
+  "fromAccount": "DE1234567890",
+  "toAccount": "DE0987654321",
+  "amount": 25,
+  "reason": "Coffee subscription"
+}
+
+### 2. Simulation error (move to _error queue)
+POST {{PaymentEngine.Api_HostAddress }}/api/payments
+Content-Type: application/json
+Idempotency-Key: {{$guid}}
+
+{
+  "fromAccount": "DE1234567890",
+  "toAccount": "DE0987654321",
+  "amount": 10,
+  "reason": "simulate-fail"
+}
+
+### 3.Idempotency test with fixed key
+POST {{PaymentEngine.Api_HostAddress }}/api/payments
+Content-Type: application/json
+Idempotency-Key: {{ReplayKey}}
+
+{
+  "fromAccount": "DE1234567890",
+  "toAccount": "DE0987654321",
+  "amount": 15,
+  "reason": "Idempotency check"
+}
+
+### 4. Checking account balances
+GET {{PaymentEngine.Api_HostAddress }}/api/accounts
 Accept: application/json
-
-###
