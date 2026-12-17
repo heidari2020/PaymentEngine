@@ -31,3 +31,5 @@ app.MapApiHealthChecks();
 app.MapPaymentEndpoints();
 
 app.Run();
+
+public partial class Program { }
